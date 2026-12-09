@@ -127,13 +127,18 @@ try {
                     "<p><strong>Mesaj:</strong><br>" . nl2br(esc($message)) . "</p>" .
                     "<hr><p><small>Bu bildirim Nizamlar Baskı web sitesi iletişim formundan otomatik iletilmiştir.</small></p>";
 
-        $adminEmail = env_get('CONTACT_NOTIFICATION_EMAIL', 'nizamlartekstill@gmail.com');
+        $smtpSettings = DB::fetch("SELECT notification_email FROM smtp_settings WHERE id = 1 LIMIT 1");
+$adminEmail = trim($smtpSettings['notification_email'] ?? '');
+
+if (!filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
+    $adminEmail = 'info@nizamlarbaski.com';
+}
         $sendResult = SimpleSMTP::send($adminEmail, $mailSubject, $mailBody);
         if (!$sendResult['ok']) {
             $emailStatus = 'failed';
             error_log("İletişim formu e-posta bildirim hatası: " . ($sendResult['error'] ?? 'Bilinmeyen hata'));
         }
-    } catch (Exception $mailEx) {
+    } catch (Throwable $mailEx) {
         $emailStatus = 'failed';
         error_log("İletişim formu e-posta bildirim istisnası: " . $mailEx->getMessage());
     }

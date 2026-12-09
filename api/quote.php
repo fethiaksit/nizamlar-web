@@ -261,9 +261,20 @@ try {
 
         $mailBody .= "<hr><p><small>Bu mesaj Nizamlar Baskı web sitesi üzerinden iletilmiştir. Yönetim panelinden talebi inceleyebilirsiniz.</small></p>";
 
-        $adminEmail = env_get('CONTACT_NOTIFICATION_EMAIL', 'nizamlartekstill@gmail.com');
-        SimpleSMTP::send($adminEmail, $mailSubject, $mailBody);
-    } catch (Exception $mailEx) {
+        $smtpSettings = DB::fetch("SELECT notification_email FROM smtp_settings WHERE id = 1 LIMIT 1");
+$adminEmail = trim($smtpSettings['notification_email'] ?? '');
+
+if (!filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
+    $adminEmail = 'info@nizamlarbaski.com';
+}
+        $sendResult = SimpleSMTP::send($adminEmail, $mailSubject, $mailBody);
+
+if (empty($sendResult['ok'])) {
+    error_log("TEKLIF SMTP HATASI: " . ($sendResult['error'] ?? 'Bilinmeyen hata'));
+} else {
+    error_log("TEKLIF SMTP BASARILI - Talep ID: " . $insertId);
+}
+    } catch (Throwable $mailEx) {
         error_log("Teklif e-posta bildirim hatası: " . $mailEx->getMessage());
     }
 

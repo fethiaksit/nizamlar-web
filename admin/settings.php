@@ -6,6 +6,7 @@
 
 $pageTitle = 'Site Ayarları';
 require_once __DIR__ . '/header.php';
+require_once __DIR__ . '/../config/mailer.php';
 
 $success = null;
 $error = null;
@@ -170,11 +171,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     "</ul>\n" .
                     "<p>Yeni teklif ve iletişim talepleri bu adrese başarıyla iletilecektir.</p>";
 
-            $result = send_mail($testTarget, $subject, $body);
+            try {
+    $smtpResult = SimpleSMTP::send($testTarget, $subject, $body);
+} catch (Throwable $e) {
+    $smtpResult = ['ok' => false, 'error' => $e->getMessage()];
+}
+$result = !empty($smtpResult['ok']);
             if ($result) {
                 $success = "Test e-postası başarıyla '{$testTarget}' adresine gönderildi. Lütfen gelen kutunuzu (ve spam klasörünü) kontrol edin.";
             } else {
-                $error = "Test e-postası gönderilemedi. Sunucu adı, port, SSL/TLS modu veya şifrenizi kontrol edin.";
+                $error = "SMTP Hatası: " . ($smtpResult["error"] ?? "Bilinmeyen hata");
             }
         }
     }
@@ -501,7 +507,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 
           <div class="adm-form-group">
             <label class="adm-label">Bildirim Alacak E-posta (Admin Alıcısı)</label>
-            <input type="email" name="notification_email" class="adm-input" value="<?= esc($smtp['notification_email'] ?? 'nizamlartekstill@gmail.com') ?>" required>
+            <input type="email" name="notification_email" class="adm-input" value="<?= esc($smtp['notification_email'] ?? 'info@nizamlarbaski.com') ?>" required>
             <span style="font-size: 0.75rem; color: var(--adm-text-dim);">Siteden gelen teklif ve iletişim talepleri anında bu adrese iletilir.</span>
           </div>
 
@@ -531,7 +537,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 
             <div class="adm-form-group">
               <label class="adm-label">Test E-postası Gönderilecek Adres</label>
-              <input type="email" name="test_email" class="adm-input" value="<?= esc($smtp['notification_email'] ?? 'nizamlartekstill@gmail.com') ?>" required>
+              <input type="email" name="test_email" class="adm-input" value="<?= esc($smtp['notification_email'] ?? 'info@nizamlarbaski.com') ?>" required>
             </div>
 
             <button type="submit" class="adm-btn adm-btn-secondary" style="width: 100%; justify-content: center;">
